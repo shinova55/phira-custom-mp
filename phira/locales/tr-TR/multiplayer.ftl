@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] Oda dönen moda geçirildi
   *[other] Oda normal moda geçirildi
 }
+
+autosave-success = Harita yerel olarak kaydedildi.
+autosave-failed = Harita yerel olarak kaydedilemedi. Oynamaya devam edebilirsin.
+autosave-index-failed = Harita yerel olarak kaydedildi ancak kütüphane dizini güncellenemedi. Yeniden taramak için oyunu yeniden başlat.

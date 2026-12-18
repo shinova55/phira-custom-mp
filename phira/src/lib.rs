@@ -13,6 +13,7 @@ mod data;
 pub mod deeplink;
 mod icons;
 mod images;
+mod index;
 mod login;
 mod mp;
 mod page;
@@ -134,8 +135,17 @@ pub fn get_data_mut() -> &'static mut Data {
 }
 
 pub fn save_data() -> Result<()> {
-    std::fs::write(format!("{}/data.json", dir::root()?), serde_json::to_string(get_data())?)?;
-    Ok(())
+    write_interactive(get_data())
+}
+
+fn write_interactive(data: &Data) -> Result<()> {
+    let revision = index::INDEX.reserve();
+    index::INDEX.replace(std::path::Path::new(&dir::root()?), revision, &serde_json::to_vec(data)?, index::Mode::Interactive)
+}
+
+// The final startup checkpoint runs before the render loop.
+fn write_data(root: &std::path::Path, data: &Data) -> Result<()> {
+    index::INDEX.replace(root, index::INDEX.reserve(), &serde_json::to_vec(data)?, index::Mode::Checkpoint)
 }
 
 mod dir {
@@ -229,7 +239,7 @@ async fn the_main() -> Result<()> {
     data.init().await?;
     set_data(data);
     sync_data();
-    save_data()?;
+    write_data(std::path::Path::new(&dir), get_data())?;
 
     // Warm up the offline banned-word automaton so local edits can check
     // synchronously. No-op without the `aa` feature.

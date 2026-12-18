@@ -105,3 +105,10 @@ item-ap-fc-indicator = Индикатор AP/FC
 item-ap-fc-indicator-sub = Использовать цвет линии для показа статуса AP/FC.
 item-show-avg-fps-sub = Показать среднее значение FPS в экране результатов
 item-offline-sub-hykb = Онлайн-чарты и таблицы лидеров не загружаются, а результаты не выкладываются.
+
+item-mp-autosave = Автосохранение карт в мультиплеере
+item-mp-autosave-sub = Сохранять полученные приватные карты локально для игры без сети.
+item-mp-cache = Сохранить карту из кеша
+item-mp-cache-choose = Выбрать
+mp-cache-empty = В кеше нет карт.
+mp-cache-error = Не удалось загрузить список карт.

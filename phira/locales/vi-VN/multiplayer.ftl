@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] Đã chuyển phòng về chế độ vòng lặp
   *[other] Đã chuyển phòng về chế độ bình thường
 }
+
+autosave-success = Đã lưu bản đồ vào máy.
+autosave-failed = Không thể lưu bản đồ vào máy. Bạn vẫn có thể chơi tiếp.
+autosave-index-failed = Đã lưu bản đồ vào máy nhưng không thể cập nhật chỉ mục thư viện. Khởi động lại trò chơi để quét lại.

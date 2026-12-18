@@ -105,3 +105,10 @@ item-show-avg-fps-sub = リザルト画面に平均フレームレートを表�
 item-ap-fc-indicator = AP/FC表示
 item-ap-fc-indicator-sub = 判定線の色を使用して、AP/FCを表示します
 item-offline-sub-hykb = オンラインの譜面やリーダーボードは表示されず、スコアもアップロードされません
+
+item-mp-autosave = マルチプレイ譜面の自動保存
+item-mp-autosave-sub = 受け取った非公開譜面をローカルに保存し、オフラインで遊べるようにします。
+item-mp-cache = キャッシュの譜面をローカルに保存
+item-mp-cache-choose = 選択
+mp-cache-empty = キャッシュに譜面がありません。
+mp-cache-error = 譜面の一覧を取得できませんでした。

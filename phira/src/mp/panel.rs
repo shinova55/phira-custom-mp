@@ -31,28 +31,43 @@ use std::{
 use tracing::warn;
 use uuid::Uuid;
 
-const CACHE_MANIFEST: &str = ".mp-install-v2.json";
+pub(super) const CACHE_MANIFEST: &str = ".mp-install-v2.json";
 
-fn validate_chart_files(root: &Path) -> Result<()> {
-    let info: ChartInfo = serde_yaml::from_reader(File::open(root.join("info.yml"))?)?;
-    for name in [&info.chart, &info.music, &info.illustration].into_iter().chain(info.unlock_video.iter()) {
-        let path = Path::new(name);
-        anyhow::ensure!(
-            !path.as_os_str().is_empty() && path.components().all(|c| matches!(c, std::path::Component::Normal(_))),
-            "unsafe chart file reference"
-        );
-        anyhow::ensure!(root.join(path).is_file(), "chart file missing: {name}");
-    }
+// The wire and manifest separator is '/'. Reject ambiguous names before
+// extraction, including on Unix where '\' and ':' can be literal filename bytes.
+pub(super) fn validate_relative_name(name: &str) -> Result<()> {
+    anyhow::ensure!(
+        !name.contains([':', '\\', '\0']) && name.split('/').all(|part| !matches!(part, "" | "." | "..")),
+        "invalid multiplayer chart filename"
+    );
     Ok(())
 }
 
+pub(super) fn validate_chart_files(root: &Path) -> Result<ChartInfo> {
+    let info: ChartInfo = serde_yaml::from_reader(File::open(root.join("info.yml"))?)?;
+    for name in [&info.chart, &info.music, &info.illustration].into_iter().chain(info.unlock_video.iter()) {
+        validate_relative_name(name)?;
+        anyhow::ensure!(root.join(name).is_file(), "chart file missing: {name}");
+    }
+    Ok(info)
+}
+
+pub(super) type Manifest = Vec<(String, u64, String)>;
+
+pub(super) struct VerifiedChart {
+    pub info: ChartInfo,
+    pub files: Manifest,
+}
+
 /// Only our atomic installer writes this manifest, after validating all files.
-fn cache_manifest(root: &Path) -> Result<Vec<(String, u64, String)>> {
+pub(super) fn cache_manifest(root: &Path) -> Result<Manifest> {
     fn walk(root: &Path, dir: &Path, entries: &mut Vec<(String, u64, String)>, total: &mut u64) -> Result<()> {
         anyhow::ensure!(dir.strip_prefix(root)?.components().count() <= 64, "chart nesting too deep");
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
+            let filename = entry.file_name();
+            validate_relative_name(filename.to_str().ok_or_else(|| anyhow!("non-UTF-8 chart filename"))?)?;
             let metadata = fs::symlink_metadata(&path)?;
             anyhow::ensure!(!metadata.file_type().is_symlink(), "symlink in chart cache");
             if metadata.is_dir() {
@@ -75,7 +90,8 @@ fn cache_manifest(root: &Path) -> Result<Vec<(String, u64, String)>> {
                 }
                 anyhow::ensure!(length == metadata.len(), "cache changed while validating");
                 let digest = format!("{:x}", hasher.finalize());
-                entries.push((path.strip_prefix(root)?.to_string_lossy().replace('\\', "/"), metadata.len(), digest));
+                let relative = path.strip_prefix(root)?.to_str().ok_or_else(|| anyhow!("non-UTF-8 chart path"))?;
+                entries.push((relative.replace(std::path::MAIN_SEPARATOR, "/"), metadata.len(), digest));
             }
         }
         Ok(())
@@ -86,38 +102,41 @@ fn cache_manifest(root: &Path) -> Result<Vec<(String, u64, String)>> {
     Ok(entries)
 }
 
-fn cached_room_chart(digest: &str) -> Result<Option<String>> {
+fn cached_room_chart(digest: &str) -> Result<Option<VerifiedChart>> {
     anyhow::ensure!(digest.len() == 64 && digest.bytes().all(|c| c.is_ascii_hexdigit()), "invalid chart hash");
     let path = PathBuf::from(dir::charts()?).join("mp-local").join(digest);
-    let valid = validate_room_chart_cache(&path, digest).is_ok();
-    tracing::info!(cache_hit = valid, "local chart cache checked");
-    Ok(valid.then(|| format!("mp-local/{digest}")))
+    let valid = validate_room_chart_cache(&path, digest).ok();
+    tracing::info!(cache_hit = valid.is_some(), "local chart cache checked");
+    Ok(valid)
 }
 
-fn validate_room_chart_cache(path: &Path, digest: &str) -> Result<()> {
+pub(super) fn validate_room_chart_cache(path: &Path, digest: &str) -> Result<VerifiedChart> {
     anyhow::ensure!(!fs::symlink_metadata(path)?.file_type().is_symlink(), "symlink cache root");
     let marker = path.join(CACHE_MANIFEST);
-    anyhow::ensure!(fs::metadata(&marker)?.len() <= 1024 * 1024, "invalid cache manifest");
+    let meta = fs::symlink_metadata(&marker)?;
+    anyhow::ensure!(meta.is_file() && meta.len() <= 1024 * 1024, "invalid cache manifest");
     let (hash, entries): (String, Vec<(String, u64, String)>) = serde_json::from_reader(File::open(marker)?)?;
     anyhow::ensure!(hash == digest && entries == cache_manifest(path)?, "incomplete or modified cache");
-    validate_chart_files(path)
+    Ok(VerifiedChart {
+        info: validate_chart_files(path)?,
+        files: entries,
+    })
 }
 
 /// Extract a checked room chart to a content-addressed folder.
 /// ZIP size and uncompressed size are both bounded to prevent archive bombs.
-fn install_room_chart(bytes: Vec<u8>, digest: String) -> Result<String> {
+fn install_room_chart(bytes: Vec<u8>, digest: &str) -> Result<VerifiedChart> {
     let root = PathBuf::from(dir::charts()?).join("mp-local");
-    install_room_chart_at(&root, bytes, &digest)?;
-    Ok(format!("mp-local/{digest}"))
+    install_room_chart_at(&root, bytes, digest)
 }
 
-fn install_room_chart_at(root: &Path, bytes: Vec<u8>, digest: &str) -> Result<()> {
+pub(super) fn install_room_chart_at(root: &Path, bytes: Vec<u8>, digest: &str) -> Result<VerifiedChart> {
     anyhow::ensure!(!bytes.is_empty() && bytes.len() <= phira_mp_common::MAX_LOCAL_CHART_BYTES, "invalid chart ZIP size");
     anyhow::ensure!(format!("{:x}", Sha256::digest(&bytes)) == digest, "chart ZIP checksum mismatch");
     fs::create_dir_all(root)?;
     let target = root.join(digest);
-    if validate_room_chart_cache(&target, digest).is_ok() {
-        return Ok(());
+    if let Ok(chart) = validate_room_chart_cache(&target, digest) {
+        return Ok(chart);
     }
     let mut zip = zip::ZipArchive::new(Cursor::new(&bytes))?;
     if zip.len() > 4096 {
@@ -126,6 +145,8 @@ fn install_room_chart_at(root: &Path, bytes: Vec<u8>, digest: &str) -> Result<()
     let mut extracted = 0u64;
     for i in 0..zip.len() {
         let file = zip.by_index(i)?;
+        let name = file.name();
+        validate_relative_name(name.strip_suffix('/').unwrap_or(name))?;
         if file.enclosed_name().is_none() {
             bail!("unsafe path in local chart archive");
         }
@@ -145,7 +166,7 @@ fn install_room_chart_at(root: &Path, bytes: Vec<u8>, digest: &str) -> Result<()
         .unwrap_or_default();
     let tmp = root.join(format!(".partial-{}", Uuid::new_v4()));
     fs::create_dir(&tmp)?;
-    let result = (|| -> Result<()> {
+    let result = (|| -> Result<VerifiedChart> {
         let mut written = 0u64;
         for i in 0..zip.len() {
             let mut entry = zip.by_index(i)?;
@@ -169,21 +190,19 @@ fn install_room_chart_at(root: &Path, bytes: Vec<u8>, digest: &str) -> Result<()
                 anyhow::ensure!(written <= 128 * 1024 * 1024 && count == expected, "invalid extracted chart size");
             }
         }
-        validate_chart_files(&tmp)?;
+        let info = validate_chart_files(&tmp)?;
         let manifest = cache_manifest(&tmp)?;
-        serde_json::to_writer(File::create(tmp.join(CACHE_MANIFEST))?, &(&digest, manifest))?;
+        serde_json::to_writer(File::create(tmp.join(CACHE_MANIFEST))?, &(&digest, &manifest))?;
         if target.exists() {
-            if validate_room_chart_cache(&target, digest).is_ok() {
-                return Ok(());
+            if let Ok(chart) = validate_room_chart_cache(&target, digest) {
+                return Ok(chart);
             }
             fs::remove_dir_all(&target)?;
         }
         if let Err(error) = fs::rename(&tmp, &target) {
-            if validate_room_chart_cache(&target, digest).is_err() {
-                return Err(error.into());
-            }
+            return validate_room_chart_cache(&target, digest).map_err(|_| error.into());
         }
-        Ok(())
+        Ok(VerifiedChart { info, files: manifest })
     })();
     if result.is_err() || tmp.exists() {
         let _ = fs::remove_dir_all(&tmp);
@@ -219,7 +238,7 @@ impl Message {
     }
 }
 
-type LocalChartTaskResult = (String, u64, std::sync::Weak<Client>);
+type LocalChartTaskResult = (String, VerifiedChart, u64, std::sync::Weak<Client>);
 
 pub struct MPPanel {
     pub client: Option<Arc<Client>>,
@@ -416,7 +435,7 @@ impl MPPanel {
             let bytes = zip.into_inner();
             let digest = format!("{:x}", Sha256::digest(&bytes));
             // Cache the exact uploaded snapshot, not a mutable source directory.
-            install_room_chart(bytes.clone(), digest)?;
+            install_room_chart(bytes.clone(), &digest)?;
             client.upload_local_chart(name, bytes).await?;
             Ok(())
         }));
@@ -439,14 +458,15 @@ impl MPPanel {
             self.local_chart_task = Some(Task::new(async move {
                 let epoch = client.chart_epoch();
                 let info = client.local_chart_info().await?;
-                let path = if let Some(path) = cached_room_chart(&info.sha256)? {
-                    path
+                let digest = info.sha256.clone();
+                let chart = if let Some(chart) = cached_room_chart(&digest)? {
+                    chart
                 } else {
                     let (bytes, digest) = client.download_local_chart_with_info(info).await?;
-                    install_room_chart(bytes, digest)?
+                    install_room_chart(bytes, &digest)?
                 };
                 anyhow::ensure!(epoch == client.chart_epoch(), "selected chart changed");
-                Ok((path, epoch, Arc::downgrade(&client)))
+                Ok((digest, chart, epoch, Arc::downgrade(&client)))
             }));
         } else {
             self.download_task = Some(Task::new(async move { Ptr::new(id).fetch().await }));
@@ -805,12 +825,14 @@ impl MPPanel {
         if let Some(task) = &mut self.local_chart_task {
             if let Some(res) = task.take() {
                 match res {
-                    Ok((path, epoch, connection)) => {
+                    Ok((digest, chart, epoch, connection)) => {
                         if self.client.as_ref().is_some_and(|client| {
                             connection.ptr_eq(&Arc::downgrade(client)) && client.chart_epoch() == epoch && client.blocking_room_id().is_some()
                         }) {
-                            self.local_path = Some(path);
+                            self.local_path = Some(format!("mp-local/{digest}"));
                             self.post_download();
+                            // An accepted snapshot belongs to the library even if this room goes away.
+                            super::autosave::received(digest, chart);
                         }
                     }
                     Err(err) => show_error(err.context("failed to receive multiplayer local chart")),
@@ -1109,6 +1131,33 @@ mod room_cache_tests {
             zip.write_all(bytes).unwrap();
         }
         zip.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn reject_nonportable_archive_names_before_installation() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["song:stream", "C:drive", r"media\song.mp3", "a//b", "a/../b"] {
+            let bytes = archive(&[
+                ("info.yml", b"{}"),
+                ("chart.json", b"{}"),
+                ("song.mp3", b"audio"),
+                ("background.png", b"img"),
+                (name, b"extra"),
+            ]);
+            let digest = format!("{:x}", Sha256::digest(&bytes));
+            assert!(install_room_chart_at(dir.path(), bytes, &digest).is_err(), "{name}");
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cache_walk_does_not_reinterpret_literal_separators() {
+        for name in [r"media\song.mp3", "song:stream"] {
+            let dir = tempfile::tempdir().unwrap();
+            fs::write(dir.path().join(name), b"test").unwrap();
+            assert!(cache_manifest(dir.path()).is_err());
+        }
     }
 
     #[test]

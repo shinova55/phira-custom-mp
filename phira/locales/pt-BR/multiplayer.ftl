@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] Sala alterada para modo de ciclismo
   *[other] Sala alterada para modo normal
 }
+
+autosave-success = Mapa salvo em Local.
+autosave-failed = Não foi possível salvar o mapa em Local. Você pode continuar jogando.
+autosave-index-failed = Mapa salvo em Local, mas houve falha ao atualizar o índice da biblioteca. Reinicie o jogo para verificar os arquivos novamente.

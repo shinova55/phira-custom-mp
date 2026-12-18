@@ -103,3 +103,10 @@ item-show-avg-fps = Durchschnittliche Bildrate anzeigen
 item-show-avg-fps-sub = Zeige die durchschnittliche Bildrate auf dem Ergebnisbildschirm an
 item-ap-fc-indicator = AP/FC-Anzeige (All Perfect / Full Combo)
 item-ap-fc-indicator-sub = Verwende die Farbe der Bewertungslinie, um den Status „Full AP/FC“ anzuzeigen
+
+item-mp-autosave = Mehrspieler-Charts automatisch speichern
+item-mp-autosave-sub = Empfangene private Charts zum Offline-Spielen lokal speichern.
+item-mp-cache = Chart aus dem Cache lokal speichern
+item-mp-cache-choose = Auswählen
+mp-cache-empty = Keine Charts im Cache.
+mp-cache-error = Cache-Liste konnte nicht geladen werden.

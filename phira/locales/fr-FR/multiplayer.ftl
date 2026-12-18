@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] La salle est passée en mode cycle.
   *[other] La salle est passée en mode normal.
 }
+
+autosave-success = Partition enregistrée en local.
+autosave-failed = Impossible d’enregistrer la partition en local. Vous pouvez continuer à jouer.
+autosave-index-failed = Partition enregistrée en local, mais l’index de la bibliothèque n’a pas pu être mis à jour. Redémarrez le jeu pour relancer l’analyse.

@@ -91,3 +91,10 @@ about-content =
   { $localization }
 
   Ve daha birçok gönüllü chart incelemecisi. Tam liste için https://phira.moe/staff adresine bakın
+
+item-mp-autosave = Çok oyunculu haritaları otomatik kaydet
+item-mp-autosave-sub = Alınan özel haritaları çevrimdışı oynamak için yerel olarak kaydet.
+item-mp-cache = Önbellekteki bir haritayı kaydet
+item-mp-cache-choose = Seç
+mp-cache-empty = Önbellekte harita yok.
+mp-cache-error = Önbellekteki haritalar listelenemedi.

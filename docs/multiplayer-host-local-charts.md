@@ -46,13 +46,35 @@ The streaming refactor has automated Windows TCP tests, not a new manual Android
 
 ## Current cache policy
 
-Transferred charts are cached under `mp-local/<sha256>` and are not added to the visible Local library. The hash identifies the ZIP archive, not a catalogue ID. Metadata is requested before the cache check; a valid cache hit transfers no ZIP packets.
+Transferred charts are cached under `mp-local/<sha256>`. Clients with auto-save enabled also keep an independent Local copy. The hash identifies the ZIP archive, not a catalogue ID. Metadata is requested before the cache check; a valid cache hit transfers no ZIP packets.
 
 A directory alone is not a cache hit. The atomic installer writes `.mp-install-v2.json` only after extraction, `info.yml` parsing, and validation that referenced chart/music/illustration/video paths stay inside the installation and exist. The manifest records the archive hash and every extracted file's length and SHA-256. Cache checks reject missing, altered, or symlinked files and hash files using a 64 KiB read buffer. Old installations without a manifest are downloaded and rebuilt once. Failed extraction removes its temporary directory and never publishes a completed cache entry.
 
 The host installs the exact ZIP snapshot before uploading it. This avoids relying on a source directory that could have changed since upload. Local Ready and RequestStart packets include the installed archive hash; the server rejects obsolete content even if selection changes between the UI's cache check and its readiness request. Selection epochs plus connection identity prevent a completed task from an old selection, room, or connection from replacing the active path.
 
-Cached files can remain on disk after a match; there is no bounded cache eviction policy. Repacking the same chart can change the archive hash and create a different cache folder, although received charts never create visible Local library entries. See the [README](../README.md#server-structure-and-setup) for the server layout and current build downloads.
+Cached files can remain on disk after a match; there is no bounded cache eviction policy. Repacking the same chart can change the archive hash and create a different cache folder. See the [README](../README.md#server-structure-and-setup) for the server layout and current build downloads.
+
+Multiplayer ZIP names, asset references and manifest paths must use relative paths with forward slashes. Empty segments, dot components, colons and literal backslashes are rejected, including on Unix. A directory entry may end with a slash. Older nonportable entries may fail validation. Correct the source package and its references before sharing again. No filename is silently rewritten.
+
+## Persistent Local copies
+
+The client setting **Settings → General → Auto-save multiplayer charts** (`config.mpChartAutosave`) defaults to on, including for older profiles. No protocol change, extra network request or server storage is required. Room membership controls transfer. After delivery, the recipient can keep and reshare a copy. Closing the room cannot revoke it.
+
+- **Reception.** The private chart path runs at Start or Ready. Both fresh installations and cache hits supply verified metadata and file hashes. The panel checks the selection epoch, connection and room before dispatching readiness. A separate background task then handles the Local copy. Catalogue downloads, built-ins and simply entering a room do not trigger it.
+- **Existing cache.** With the setting enabled, **Save a cached chart to Local → Choose** lists candidate titles, levels and short archive hashes on demand. Selecting one checks the full v2 manifest and file references offline. Missing or damaged installations require a new authorized transfer. No startup cache sweep imports historical charts. Disabling the setting stops new requests and hides this action. Already accepted jobs can finish.
+- **Identity.** A separate SHA-256 covers parsed chart metadata and sorted relative filenames, sizes and file hashes. The comparison ignores ZIP order, timestamps, YAML presentation, catalogue identity and the cache marker. An omitted attach-UI flag compares equal to false, as in gameplay. Explicit true remains distinct, including when set by manual import. The saved chart keeps its original flags. The title narrows the in-memory list of possible manual imports. The worker reads the actual candidate files before treating anything as a duplicate.
+- **Publication.** A file lock serializes duplicate checks and publication. Only verified files are copied into a temporary sibling of `custom/`. The worker checks their hashes, strips catalogue ID, uploader and catalogue timestamps from the copied `info.yml`, preserves creator credits and validates asset references. It renames the complete directory into `custom/mp-<content-sha256>`, using a numeric suffix if another version occupies that path. The cache stays unchanged. Existing Local files and records are never replaced.
+- **Recovery.** Main-scene updates register new paths and refresh the library immediately. A worker serializes an owned snapshot, syncs its temporary file, atomically replaces the index and attempts to sync the parent directory on Unix. A newer successful save supersedes a late worker. An index failure after publication produces a separate warning. Ordinary interactive saves retain atomic replacement without synchronous flushes. These measures do not guarantee survival of power loss. During gameplay the worker can finish without a connection. The UI catches up on return. If the app exits after publication, the ordinary startup scan recovers the chart from its private metadata. Startup removes abandoned auto-save staging directories while holding the same lock. If interrupted before publication, retry from a valid cache entry.
+- **Storage.** Copies consume additional disk space. Save errors produce a warning and do not cancel readiness. Removing a saved chart through Local leaves its cache usable. Receiving it again or choosing it from the cache can create a fresh copy.
+
+### Verification
+
+Run `cargo test --locked -p phira --lib mp::` for the storage and cache tests. For an end-to-end check, use two authenticated clients with a matching protocol-v2 server.
+
+1. Share a private chart and ready the second client. Verify one Local entry when returning from play. Repeat with the same chart and a repacked archive.
+2. Stop the server and restart the recipient offline. Play the saved chart, change its offset, and keep a score. Receive the original again and check that both versions and the edited copy’s record remain.
+3. Host a new room from the recipient and select the saved chart. Check that the other client can ready and play the private upload.
+4. Delete a saved copy. Disable auto-save and receive the chart again. Verify that it stays absent from Local. Re-enable the setting offline and restore only that entry from the picker.
 
 ## Streaming protocol
 

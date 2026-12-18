@@ -112,3 +112,10 @@ about-content =
   { $localization }
 
   以及许多志愿谱面审核员！完整列表参见 https://phira.moe/staff
+
+item-mp-autosave = 自动保存多人谱面
+item-mp-autosave-sub = 将收到的私人谱面保存到本地，方便离线游玩。
+item-mp-cache = 将缓存谱面保存到本地
+item-mp-cache-choose = 选择
+mp-cache-empty = 没有找到缓存谱面。
+mp-cache-error = 无法读取缓存谱面列表。

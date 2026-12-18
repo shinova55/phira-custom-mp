@@ -72,3 +72,7 @@ msg-room-cycle =
         [true] Raummodus geändert zu Round-Robin.
        *[other] Raummodus geändert zu Normal.
     }
+
+autosave-success = Chart lokal gespeichert.
+autosave-failed = Chart konnte nicht lokal gespeichert werden. Du kannst weiterspielen.
+autosave-index-failed = Chart lokal gespeichert. Der Bibliotheksindex konnte nicht aktualisiert werden. Starte das Spiel für einen neuen Scan neu.

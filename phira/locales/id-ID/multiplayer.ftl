@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] Room berubah menjadi mode cycling
   *[other] Room berubah menjadi mode normal
 }
+
+autosave-success = Chart disimpan ke Lokal.
+autosave-failed = Chart gagal disimpan ke Lokal. Anda tetap bisa bermain.
+autosave-index-failed = Chart tersimpan di Lokal, tetapi indeks pustaka gagal diperbarui. Mulai ulang untuk memindai kembali.

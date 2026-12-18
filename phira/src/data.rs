@@ -2,7 +2,7 @@ use crate::{
     client::{Character, Chart, LocalCollection, Ptr, User},
     dir,
 };
-use anyhow::{Context, Result};
+use anyhow::Result;
 use chrono::{DateTime, Utc};
 use dashmap::DashMap;
 use prpr::{
@@ -83,7 +83,7 @@ impl From<ChartInfo> for BriefChartInfo {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct LocalChart {
     #[serde(flatten)]
     pub info: BriefChartInfo,
@@ -93,6 +93,30 @@ pub struct LocalChart {
     pub mods: Mods,
     #[serde(default)]
     pub played_unlock: bool,
+}
+
+impl LocalChart {
+    pub(crate) fn new(local_path: String, info: ChartInfo) -> Self {
+        Self {
+            info: info.into(),
+            local_path,
+            record: None,
+            mods: Mods::default(),
+            played_unlock: false,
+        }
+    }
+
+    // Also used when a fully published directory outlives an interrupted data.json update.
+    pub(crate) async fn recover_custom(path: &Path, local_path: String) -> Result<Self> {
+        let mut fs = prpr::fs::fs_from_file(path)?;
+        let mut info = prpr::fs::load_info(fs.deref_mut()).await?;
+        if crate::mp::autosave::is_saved_path(&local_path) {
+            info = crate::mp::autosave::private_info(info);
+        } else {
+            info.id = None;
+        }
+        Ok(Self::new(local_path, info))
+    }
 }
 
 fn default_anys_gateway() -> String {
@@ -109,7 +133,7 @@ pub enum LoginSource {
     Hykb,
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Data {
     pub me: Option<User>,
@@ -156,13 +180,9 @@ pub struct Data {
 impl Data {
     pub async fn init(&mut self) -> Result<()> {
         fn persist_retry_state(data: &Data) {
-            let res = (|| -> Result<()> {
-                let root = dir::root().with_context(|| "failed to get root directory")?;
-                let path = format!("{}/data.json", root);
-                std::fs::write(&path, serde_json::to_string(data)?).with_context(|| format!("failed to write to {}", path))?;
-                Ok(())
-            })();
-            if let Err(err) = res {
+            // Preserve process-crash retry bookkeeping without an fsync for
+            // every discovered chart. Initialization ends with one checkpoint.
+            if let Err(err) = crate::write_interactive(data) {
                 warn!(?err, "failed to persist import scan retry state");
             }
         }
@@ -204,6 +224,9 @@ impl Data {
         });
 
         let charts = dir::charts()?;
+        if let Err(err) = crate::mp::autosave::cleanup(Path::new(&charts)) {
+            warn!(?err, "could not clean up abandoned multiplayer imports");
+        }
         self.charts.retain(|it| Path::new(&format!("{}/{}", charts, it.local_path)).exists());
         let occurred: HashSet<_> = self.charts.iter().map(|it| it.local_path.clone()).collect();
         for entry in std::fs::read_dir(dir::custom_charts()?)? {
@@ -225,20 +248,10 @@ impl Data {
             // Persist retry count before parsing so crashes during parsing still consume one retry.
             bump_retry(&mut self.import_scan_retry, &filename);
             persist_retry_state(self);
-            let Ok(mut fs) = prpr::fs::fs_from_file(&path) else {
-                continue;
-            };
-            let result = prpr::fs::load_info(fs.deref_mut()).await;
-            match result {
-                Ok(info) => {
+            match LocalChart::recover_custom(&path, filename.clone()).await {
+                Ok(chart) => {
                     self.import_scan_retry.remove(&filename);
-                    self.charts.push(LocalChart {
-                        info: BriefChartInfo { id: None, ..info.into() },
-                        local_path: filename,
-                        record: None,
-                        mods: Mods::default(),
-                        played_unlock: false,
-                    });
+                    self.charts.push(chart);
                 }
                 Err(err) => {
                     warn!(?err, "failed to parse startup custom import candidate: {}", filename);

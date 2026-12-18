@@ -105,3 +105,10 @@ about-content =
 
     以及許多志願譜面審核員！完整列表參見 https://phira.moe/staff
 item-offline-sub-hykb = 不載入線上譜面與排行榜，亦不上傳成績
+
+item-mp-autosave = 自動儲存多人譜面
+item-mp-autosave-sub = 將收到的私人譜面儲存到本機，供離線遊玩。
+item-mp-cache = 儲存快取譜面到本機
+item-mp-cache-choose = 選擇
+mp-cache-empty = 沒有快取譜面。
+mp-cache-error = 無法讀取快取譜面清單。

@@ -113,3 +113,10 @@ about-content =
   { $localization }
 
   And many more voluntary chart reviewers. For a full list please refer to https://phira.moe/staff .
+
+item-mp-autosave = Auto-save multiplayer charts
+item-mp-autosave-sub = Save received private charts to Local for offline play.
+item-mp-cache = Save a cached chart to Local
+item-mp-cache-choose = Choose
+mp-cache-empty = No cached charts found.
+mp-cache-error = Couldn’t list cached charts.

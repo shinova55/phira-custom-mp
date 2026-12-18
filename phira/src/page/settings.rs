@@ -3,7 +3,8 @@ prpr_l10n::tl_file!("settings");
 use super::{export_pending, request_export, resolve_export, take_export, ExportConfig, NextPage, OffsetPage, Page, SharedState};
 use crate::{
     dir, get_data, get_data_mut,
-    popup::ChooseButton,
+    mp::autosave,
+    popup::{ChooseButton, Popup},
     save_data,
     scene::BGM_VOLUME_UPDATED,
     sync_data,
@@ -279,6 +280,14 @@ impl Page for SettingsPage {
             })
         })?;
 
+        if matches!(self.tabs.selected(), SettingListType::General) {
+            let general = &mut self.list_general;
+            if std::mem::take(&mut general.show_cache) {
+                let height = (general.cached.len() as f32 * 0.1).min(ui.top * 1.5);
+                general.cache_popup.show(ui, t, Rect::new(-0.65, -height / 2., 1.3, height));
+            }
+            general.cache_popup.render(ui, t, 1.);
+        }
         if self.list_debug.export_busy() {
             ui.full_loading(tl!("log-exporting"), t);
         }
@@ -419,6 +428,12 @@ struct GeneralList {
     server_status_btn: DRectButton,
     mp_btn: DRectButton,
     mp_addr_btn: DRectButton,
+    autosave_btn: DRectButton,
+    cached_btn: DRectButton,
+    cache_list: Option<Task<Result<Vec<autosave::Choice>>>>,
+    cached: Vec<autosave::Choice>,
+    cache_popup: Popup,
+    show_cache: bool,
     #[cfg(not(target_env = "ohos"))]
     lowq_btn: DRectButton,
     prefer_reduced_motion_btn: DRectButton,
@@ -454,6 +469,12 @@ impl GeneralList {
             server_status_btn: DRectButton::new(),
             mp_btn: DRectButton::new(),
             mp_addr_btn: DRectButton::new(),
+            autosave_btn: DRectButton::new(),
+            cached_btn: DRectButton::new(),
+            cache_list: None,
+            cached: Vec::new(),
+            cache_popup: Popup::new().with_size(0.5),
+            show_cache: false,
             #[cfg(not(target_env = "ohos"))]
             lowq_btn: DRectButton::new(),
             prefer_reduced_motion_btn: DRectButton::new(),
@@ -469,6 +490,10 @@ impl GeneralList {
     }
 
     pub fn top_touch(&mut self, touch: &Touch, t: f32) -> bool {
+        if self.cache_popup.showing() {
+            self.cache_popup.touch(touch, t);
+            return true;
+        }
         if self.lang_btn.top_touch(touch, t) {
             return true;
         }
@@ -532,6 +557,18 @@ impl GeneralList {
             config.mp_enabled ^= true;
             return Ok(Some(true));
         }
+        if self.autosave_btn.touch(touch, t) {
+            config.mp_chart_autosave ^= true;
+            self.cache_list = None;
+            self.show_cache = false;
+            return Ok(Some(true));
+        }
+        if config.mp_chart_autosave && self.cached_btn.touch(touch, t) {
+            if self.cache_list.is_none() {
+                self.cache_list = Some(Task::new(async { tokio::task::spawn_blocking(autosave::choices).await? }));
+            }
+            return Ok(Some(false));
+        }
         if self.mp_addr_btn.touch(touch, t) {
             request_input("mp_addr", InputBox::new().default_text(&config.mp_address));
             return Ok(Some(true));
@@ -563,6 +600,27 @@ impl GeneralList {
 
     pub fn update(&mut self, t: f32) -> Result<bool> {
         self.lang_btn.update(t);
+        self.cache_popup.update(t);
+        if self.cache_popup.changed() {
+            if let Some(choice) = self.cached.get(self.cache_popup.selected()) {
+                choice.save();
+            }
+        }
+        if let Some(result) = self.cache_list.as_mut().and_then(Task::take) {
+            self.cache_list = None;
+            match result {
+                Ok(choices) if !choices.is_empty() => {
+                    self.cache_popup.set_options(choices.iter().map(|c| c.label.clone()).collect());
+                    self.cache_popup.set_selected(usize::MAX);
+                    self.cached = choices;
+                    self.show_cache = true;
+                }
+                Ok(_) => {
+                    show_message(tl!("mp-cache-empty")).ok();
+                }
+                Err(err) => show_error(err.context(tl!("mp-cache-error"))),
+            }
+        }
         let data = get_data_mut();
         if self.lang_btn.changed() {
             if let Some(id) = crate::selectable_langs().nth(self.lang_btn.selected()) {
@@ -651,6 +709,16 @@ impl GeneralList {
         item! {
             render_title(ui, tl!("item-mp-addr"), Some(tl!("item-mp-addr-sub")));
             self.mp_addr_btn.render_text(ui, rr, t, &config.mp_address, 0.4, false);
+        }
+        item! {
+            render_title(ui, tl!("item-mp-autosave"), Some(tl!("item-mp-autosave-sub")));
+            render_switch(ui, rr, t, &mut self.autosave_btn, config.mp_chart_autosave);
+        }
+        if config.mp_chart_autosave {
+            item! {
+                render_title(ui, tl!("item-mp-cache"), None);
+                self.cached_btn.render_text(ui, rr, t, tl!("item-mp-cache-choose"), 0.5, true);
+            }
         }
         item! {
             render_title(ui, tl!("item-prefer-reduced-motion"), Some(tl!("item-prefer-reduced-motion-sub")));

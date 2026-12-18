@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] 房间已切换为循环模式
   *[other] 房间已切换为普通模式
 }
+
+autosave-success = 谱面已保存到本地。
+autosave-failed = 谱面未能保存到本地，仍可继续游玩。
+autosave-index-failed = 谱面已保存到本地，但曲库索引更新失败。请重启游戏以重新扫描。

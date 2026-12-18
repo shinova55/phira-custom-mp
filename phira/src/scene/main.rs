@@ -336,6 +336,11 @@ impl Scene for MainScene {
 
     fn update(&mut self, tm: &mut TimeManager) -> Result<()> {
         UI_AUDIO.with(|it| it.borrow_mut().recover_if_needed())?;
+        // Drain completed imports even if multiplayer was disabled or disconnected.
+        if crate::mp::autosave::finish() {
+            self.state.reload_local_charts();
+            NEED_UPDATE.store(true, Ordering::Relaxed);
+        }
         if get_data().config.mp_enabled {
             MP_PANEL.with(|it| {
                 if let Some(panel) = it.borrow_mut().as_mut() {

@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] 방이 순환 모드로 변경되었습니다.
   *[other] 방이 일반 모드로 변경되었습니다.
 }
+
+autosave-success = 채보를 로컬에 저장했습니다.
+autosave-failed = 채보를 로컬에 저장하지 못했습니다. 계속 플레이할 수 있습니다.
+autosave-index-failed = 채보는 로컬에 저장했지만 라이브러리 색인을 업데이트하지 못했습니다. 다시 검색하려면 게임을 재시작하세요.

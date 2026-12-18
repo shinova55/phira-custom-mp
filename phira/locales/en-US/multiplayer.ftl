@@ -84,3 +84,7 @@ msg-room-cycle = { $cycle ->
   [true] Room mode changed to Cycle.
   *[other] Room mode changed to Normal.
 }
+
+autosave-success = Chart saved to Local.
+autosave-failed = Couldn’t save the chart to Local. You can keep playing.
+autosave-index-failed = Chart saved to Local, but the library index couldn’t be updated. Restart to rescan.

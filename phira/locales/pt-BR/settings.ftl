@@ -91,3 +91,10 @@ about-content =
   { $localization }
 
   E muitos outros revisores de charts voluntários. Para uma lista completa, consulte https://phira.moe/staff
+
+item-mp-autosave = Salvar mapas multijogador automaticamente
+item-mp-autosave-sub = Salve os mapas privados recebidos em Local para jogar offline.
+item-mp-cache = Salvar um mapa do cache em Local
+item-mp-cache-choose = Escolher
+mp-cache-empty = Nenhum mapa em cache.
+mp-cache-error = Não foi possível listar os mapas em cache.

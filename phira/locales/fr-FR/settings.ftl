@@ -104,3 +104,10 @@ about-content =
   { $localization }
 
   Et beaucoup d'autres réviseurs de charts bénévoles. Pour une liste complète, veuillez consulter https://phira.moe/staff
+
+item-mp-autosave = Sauvegarde auto en multijoueur
+item-mp-autosave-sub = Enregistrer les partitions privées reçues en local pour jouer hors ligne.
+item-mp-cache = Enregistrer une partition du cache en local
+item-mp-cache-choose = Choisir
+mp-cache-empty = Aucune partition en cache.
+mp-cache-error = Impossible de lire la liste du cache.

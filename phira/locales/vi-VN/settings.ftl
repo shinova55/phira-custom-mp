@@ -105,3 +105,10 @@ item-preferred-sample-rate = Sample rate ưu tiên
 preferred-sample-rate-default = Mặc định hệ thống
 item-audio-buffer-size = Kích thước bộ đệm audio
 item-offline-sub-hykb = Các bảng xếp hạng và bảng điểm trực tuyến không được tải lên, và điểm số cũng không được cập nhật.
+
+item-mp-autosave = Tự lưu bản đồ nhiều người chơi
+item-mp-autosave-sub = Lưu bản đồ riêng tư đã nhận vào máy để chơi ngoại tuyến.
+item-mp-cache = Lưu một bản đồ từ bộ nhớ đệm
+item-mp-cache-choose = Chọn
+mp-cache-empty = Không có bản đồ trong bộ nhớ đệm.
+mp-cache-error = Không thể đọc danh sách bản đồ.

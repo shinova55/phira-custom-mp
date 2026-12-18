@@ -87,3 +87,10 @@ about-content =
   { $localization }
 
   Dan banyak lagi peninjau chart sukarela. Untuk daftar lengkap, silakan merujuk ke https://phira.moe/staff
+
+item-mp-autosave = Simpan otomatis chart multiplayer
+item-mp-autosave-sub = Simpan chart privat yang diterima ke Lokal untuk dimainkan secara offline.
+item-mp-cache = Simpan chart dari cache ke Lokal
+item-mp-cache-choose = Pilih
+mp-cache-empty = Tidak ada chart di cache.
+mp-cache-error = Gagal menampilkan daftar chart di cache.

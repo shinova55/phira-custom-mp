@@ -78,3 +78,10 @@ about-content =
   { $localization }
 
   I wielu innych dobrowolnych recenzentów chartów. Pełną listę można znaleźć na https://phira.moe/staff
+
+item-mp-autosave = Autozapis map wieloosobowych
+item-mp-autosave-sub = Zapisuj otrzymane prywatne mapy lokalnie do gry offline.
+item-mp-cache = Zapisz mapę z pamięci podręcznej
+item-mp-cache-choose = Wybierz
+mp-cache-empty = Brak map w pamięci podręcznej.
+mp-cache-error = Nie udało się pobrać listy map.

@@ -104,3 +104,10 @@ item-show-avg-fps = แสดงค่า FPS เฉลี่ย
 item-show-avg-fps-sub = แสดงค่าเฉลี่ย FPS ในหน้า Result
 item-ap-fc-indicator = AP/FC Indicator
 item-ap-fc-indicator-sub = ใช้สี Line เพื่อบ่งบอก AP/FC
+
+item-mp-autosave = บันทึกชาร์ตผู้เล่นหลายคนอัตโนมัติ
+item-mp-autosave-sub = บันทึกชาร์ตส่วนตัวที่ได้รับลงในเครื่องเพื่อเล่นแบบออฟไลน์
+item-mp-cache = บันทึกชาร์ตจากแคชลงในเครื่อง
+item-mp-cache-choose = เลือก
+mp-cache-empty = ไม่พบชาร์ตในแคช
+mp-cache-error = ไม่สามารถแสดงรายการชาร์ตในแคชได้

@@ -99,3 +99,10 @@ about-content =
   { $localization }
 
   그리고 많은 자원봉사 채보 리뷰어들에게 감사드립니다. 전체 목록은 https://phira.moe/staff 를 참조하세요.
+
+item-mp-autosave = 멀티플레이 채보 자동 저장
+item-mp-autosave-sub = 받은 비공개 채보를 오프라인에서도 플레이할 수 있도록 로컬에 저장합니다.
+item-mp-cache = 캐시된 채보를 로컬에 저장
+item-mp-cache-choose = 선택
+mp-cache-empty = 캐시된 채보가 없습니다.
+mp-cache-error = 캐시 목록을 불러올 수 없습니다.

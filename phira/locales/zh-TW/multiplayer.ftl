@@ -72,3 +72,7 @@ msg-room-cycle =
         [true] 房間已切換為循環模式
        *[other] 房間已切換為普通模式
     }
+
+autosave-success = 譜面已儲存到本機。
+autosave-failed = 無法將譜面儲存到本機，仍可繼續遊玩。
+autosave-index-failed = 譜面已儲存到本機，但曲庫索引更新失敗。請重新啟動遊戲以重新掃描。

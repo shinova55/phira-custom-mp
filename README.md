@@ -56,11 +56,18 @@ See [private multiplayer details](docs/multiplayer-host-local-charts.md) for the
 
 Charts are shared with members of that room without publishing them to the Phira catalogue. Downloaded catalogue charts retain normal catalogue selection; built-in charts must first be imported as a chart ZIP to use private sharing.
 
+## Save private charts to Local
+
+**Auto-save multiplayer charts** is on by default in builds containing this change. The older releases linked above predate this feature. Open **Settings → General** to switch it off before receiving a chart.
+
+When you press **Ready** or **Start Game**, the client checks the selected private chart. After a verified download or a valid cache hit, it saves an independent copy in **Local** in the background. You can play it offline, edit or delete it, or choose it as host in a later private room. Saved copies survive disconnects, room closure, server restarts and app restarts. Sharing a chart therefore allows recipients to keep and reshare it. Only share charts you have permission to distribute.
+
+To recover one earlier chart offline, enable auto-save and open **Settings → General → Save a cached chart to Local → Choose**. Tap the desired entry to save it. The short hash distinguishes similarly named archives. Only the selected entry is checked and saved. Turning the setting on never imports the cache in bulk.
+
 ## Cache and practical limitations
 
-Currently, transferred charts are cached under `mp-local/<SHA-256>`. They aren’t added to the visible Local library. The hash identifies the archive bytes. With protocol v2, a validated cache hit skips downloading the archive; the host can reuse its uploaded snapshot.
-
-- There is no **Save to Local** feature. Receiving a chart does not add a duplicate entry to the visible library or make it available there for solo play.
+- The original snapshot stays in `data/charts/mp-local/<archive-sha256>/`. A saved copy uses additional space in `data/charts/custom/`. Deleting a copy leaves the cache intact. Receiving it again with auto-save on can restore it.
+- Matching Local content is skipped silently, including repackaged copies. Changed charts are kept separately so edits and personal records survive. A save failure leaves the multiplayer snapshot available for the match.
 - The hash identifies archive bytes, not a catalogue level ID. Repacking a chart can create a different cache folder. Cached files can remain on disk after a match; there is no bounded cache eviction policy.
 - Clients request chart metadata before downloading and validate cached file contents against a recorded manifest. Missing, modified or legacy cache entries without a valid manifest trigger a download. A valid cache hit avoids the archive transfer, but metadata checks and room readiness coordination still take time.
 - Archives are limited to **32 MiB** compressed, **128 MiB** extracted, and **4096** ZIP entries. Protocol-v2 transfers use ordered **256 KiB** chunks, a **2 MiB** flow-control window and SHA-256 verification.
@@ -85,6 +92,7 @@ Host imports/selects a chart
     -> other room members check metadata and validate their cache
     -> cache misses stream/download and verify the ZIP
     -> clients use mp-local/<SHA-256> and play
+    -> enabled clients independently save verified charts to Local
 ```
 
 This is a server-relayed transfer. The server holds the selected archive in room memory while the room exists; it does not publish it to the catalogue or keep a permanent chart library. Only the room host can upload/replace it during chart selection. Authenticated room members can download the current chart. Normal Phira account authentication remains required.
