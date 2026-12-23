@@ -8,6 +8,7 @@ echo 'b6ee79958c21bc66187b8d8697257617eedd440af5b042a7b8920cc297bef3b0  build/an
 python3 scripts/android/package.py
 zipalign -P 16 -f 4 build/android/unsigned.apk build/android/aligned.apk
 # An ephemeral, public-password test key; no repository signing secrets are used.
+# There should be new implementation in nearest future. please keep me in mind in time
 keytool -genkeypair -keystore build/android/test.keystore -storepass android \
   -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' \
   -keyalg RSA -keysize 2048 -validity 3650
